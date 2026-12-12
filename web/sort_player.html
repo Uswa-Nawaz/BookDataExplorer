@@ -7,7 +7,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap");
 * { box-sizing: border-box; }
 body { margin: 0; font-family: Nunito, sans-serif; color: #4A3B52; background: transparent; }
-.panel { background: #FFFFFF; border: 1px solid #F1E4F5; border-radius: 22px; padding: 16px 18px; }
+.panel { background: #FFFFFFD9; border-radius: 24px; padding: 18px 20px; }
 .top, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .count { border-radius: 16px; padding: 6px 16px; min-width: 120px; background: #FFE6EF; }
 .count + .count { background: #DFF6EC; }
@@ -17,25 +17,39 @@ body { margin: 0; font-family: Nunito, sans-serif; color: #4A3B52; background: t
 .legend i { display: inline-block; width: 13px; height: 13px; border-radius: 5px;
   margin-right: 5px; vertical-align: -2px; }
 .message { min-height: 44px; margin: 12px 0 6px; font-size: 15px; line-height: 22px;
-  overflow: hidden; max-height: 44px; }
-.bars { display: flex; align-items: flex-end; gap: 4px; height: 250px; }
+  overflow: hidden; max-height: 44px; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; }
+.bars { display: flex; align-items: flex-end; gap: 4px; height: 314px; }
 .slot { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column;
   justify-content: flex-end; container-type: inline-size; text-align: center; }
 .value { font-size: 11px; line-height: 16px; display: none; }
 @container (min-width: 25px) { .value { display: block; } }
-.bar { border-radius: 8px 8px 3px 3px; background: #DCCDF5; border: 1px solid #C6B2EA; }
-.compare { background: #FFA9C8; border-color: #E27FA5; }
-.move { background: #8FDDBB; border-color: #5FBE96; }
+.bar { border-radius: 8px 8px 3px 3px; background: #DCCDF5; }
+.compare { background: #FF9FC2; }
+.move { background: #7FD8B1; }
 .controls { margin-top: 14px; }
-button { font: 700 15px Nunito, sans-serif; color: #4A3B52; background: #FFD9E6;
-  border: 1px solid #F7C3D6; border-radius: 99px; padding: 8px 18px; cursor: pointer; }
-button:hover:enabled { background: #FFC7DA; }
+button { font: 700 15px Nunito, sans-serif; color: #4A3B52; background: #EEE6FB;
+  border: none; border-radius: 99px; padding: 8px 18px; cursor: pointer; }
+button:hover:enabled { background: #E2D5F8; }
+#play { background: #FFD3E2; }
+#play:hover { background: #FFBDD3; }
+button svg { width: 12px; height: 12px; margin-right: 7px; fill: currentColor;
+  vertical-align: -1px; }
 button:disabled { opacity: .5; cursor: default; }
 button:focus-visible, input:focus-visible { outline: 3px solid #A88BD4; outline-offset: 2px; }
 #play { min-width: 104px; }
 .speed { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .speed input { accent-color: #C2497B; width: 130px; }
 #position { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .panel { padding: 14px; border-radius: 20px; }
+  .count { min-width: 0; flex: 1; padding: 5px 12px; }
+  .legend { margin: 0; width: 100%; }
+  .message { margin: 8px 0 4px; }
+  .bars { gap: 3px; height: 272px; }
+  .speed input { width: 90px; }
+  #position { margin-left: 0; }
+}
 </style>
 </head>
 <body>
@@ -50,7 +64,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #A88BD4; outline-
   <div class="message" id="message"></div>
   <div class="bars" id="bars"></div>
   <div class="controls">
-    <button id="play">▶ Play</button>
+    <button id="play"></button>
     <button id="step">Step</button>
     <button id="restart">Restart</button>
     <label class="speed">Slow <input id="speed" type="range" min="1" max="10" value="6"
@@ -78,7 +92,7 @@ const name = number => `“${data.books[number].title}” (${data.books[number].
 
 function describe(kind, order, active) {
   if (kind === "start") return "Press Play, or Step to go one step at a time.";
-  if (kind === "done") return "Sorted! 🎉";
+  if (kind === "done") return "Sorted";
   if (kind === "compare") return `Comparing ${name(active[0])} and ${name(active[1])}`;
   if (active.length > 2) return "Putting all the books back in their new order";
   if (active.length === 1) return `Placing ${name(order[active[0]])}`;
@@ -103,9 +117,13 @@ function show() {
   get("step").disabled = current === data.steps.length - 1;
 }
 
+// The only two icons: small shapes drawn here, so they look the same everywhere
+const PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>Play';
+const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>Pause';
+
 function pause() {
   clearTimeout(timer); timer = null;
-  get("play").textContent = "▶ Play";
+  get("play").innerHTML = PLAY;
 }
 
 function next() {
@@ -124,11 +142,12 @@ function tick() {
 get("play").onclick = () => {
   if (timer !== null) { pause(); return; }
   if (current === data.steps.length - 1) { current = 0; show(); }
-  get("play").textContent = "⏸ Pause";
+  get("play").innerHTML = PAUSE;
   timer = setTimeout(tick, delay());
 };
 get("step").onclick = () => { pause(); next(); };
 get("restart").onclick = () => { pause(); current = 0; show(); };
+pause();
 show();
 </script>
 </body>

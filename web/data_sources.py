@@ -35,7 +35,7 @@ class Source:
     books: list
     covers: dict         # {(title, author): cover ID}
     columns: list        # the Book columns that hold real data
-    note: str            # one line that describes the data
+    note: str            # one line that describes the data, or ""
 
 
 class SourceError(Exception):

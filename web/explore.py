@@ -13,15 +13,16 @@ from algorithms.metrics import SortResult
 from algorithms.searching import (SEARCH_ALGORITHMS, can_search, make_condition,
                                   operators_for, run_search)
 from algorithms.sorting import describe_levels
-from web.components import show_book_cards, show_book_table, show_chips
+from web.components import (show_book_cards, show_book_list, show_book_table,
+                            show_chips, show_heading)
 from web.data_sources import books_to_csv, sorted_by
 from web.sorting_rules import (SLOW_CAP, available_algorithms, slow_reason,
                                sort_books)
 
 SEARCH, SORT = "Search", "Sort"
-TABLE, CARDS = "Table", "Cards"
-DEFAULT_VIEWS = {SEARCH: CARDS, SORT: TABLE}
-PAGE_SIZES = {TABLE: 25, CARDS: 12}
+CARDS, LIST, TABLE = "Cards", "List", "Table"
+DEFAULT_VIEWS = {SEARCH: CARDS, SORT: TABLE}      # on phones it is always LIST
+PAGE_SIZES = [12, 25, 50, 100]
 CONDITION_WIDTHS = [1.1, 0.9, 1.7, 2, 3, 0.7]     # the columns of one condition row
 LEVEL_WIDTHS = [1, 2, 2, 1, 2.5]                  # the columns of one sort level
 
@@ -65,8 +66,9 @@ def show_explore(source):
         clear_search()
         reset_sort()
 
-    panel = st.segmented_control("What would you like to do?", [SEARCH, SORT],
-                                 default=SEARCH, required=True, key="panel")
+    panel = st.segmented_control("Search or sort", [SEARCH, SORT], default=SEARCH,
+                                 required=True, key="panel",
+                                 label_visibility="collapsed")
     if panel == SEARCH:
         show_search(source)
     else:
@@ -80,7 +82,8 @@ def show_condition_row(row, is_first, columns):
     """Draw one condition. Returns (connector, negated, column, operator, text),
     the format build_composite expects."""
     labels = "visible" if is_first else "collapsed"
-    cells = st.columns(CONDITION_WIDTHS, vertical_alignment="bottom")
+    with st.container(key=f"line_condition_{'first' if is_first else 'next'}{row}"):
+        cells = st.columns(CONDITION_WIDTHS, vertical_alignment="bottom")
     if is_first:
         connector = None
         cells[0].markdown("**Where**")
@@ -118,12 +121,14 @@ def run_conditions(source, conditions, algorithm):
 
 
 def show_search(source):
-    with st.container(border=True):
+    with st.container(key="box_search"):
         rows = st.session_state.condition_rows
         conditions = [show_condition_row(row, row == rows[0], source.columns)
                       for row in rows]
 
-        left, middle, right = st.columns([1.4, 1, 3], vertical_alignment="bottom")
+        right, actions = st.columns([3, 2.4], vertical_alignment="bottom")
+        with actions.container(key="line_search"):
+            left, middle = st.columns([1.4, 1])
         left.button("Add condition", on_click=add_row, args=("condition_rows",),
                     width="stretch")
         middle.button("Clear", key="clear_search", on_click=clear_search, width="stretch")
@@ -140,8 +145,9 @@ def show_search(source):
 
     st.session_state.matches = None
     if len(conditions) == 1 and not conditions[0][4].strip():
-        st.caption("Showing all the books. Type a value above to search.")
-        show_books(source.books, source, SEARCH, source.name, "books.csv")
+        show_list_heading(f"All {len(source.books):,} books", source.books, source,
+                          "books.csv")
+        show_books(source.books, source, SEARCH, source.name)
         return
     try:
         result = run_conditions(source, conditions, algorithm)
@@ -150,6 +156,7 @@ def show_search(source):
         return
 
     st.session_state.matches = result.matches          # the Sort panel can use these
+    show_list_heading("Search results", result.matches, source, "search_results.csv")
     show_chips([
         ("matches", f"{len(result.matches):,} of {len(source.books):,}"),
         ("comparisons", f"{result.comparisons:,}"),
@@ -161,8 +168,7 @@ def show_search(source):
         st.caption(f"Binary search needs sorted books, so they were first sorted by "
                    f"{conditions[0][2]} with Merge Sort (not counted in the time).")
     if result.matches:
-        show_books(result.matches, source, SEARCH, (source.name, conditions, algorithm),
-                   "search_results.csv")
+        show_books(result.matches, source, SEARCH, (source.name, conditions, algorithm))
     else:
         st.info("No books match. Try a different value.")
 
@@ -173,7 +179,8 @@ def show_search(source):
 def show_level_row(row, position, columns):
     """Draw one sort level. Returns (column, descending)."""
     labels = "visible" if position == 0 else "collapsed"
-    cells = st.columns(LEVEL_WIDTHS, vertical_alignment="bottom")
+    with st.container(key=f"line_level_{'first' if position == 0 else 'next'}{row}"):
+        cells = st.columns(LEVEL_WIDTHS, vertical_alignment="bottom")
     cells[0].markdown("**Sort by**" if position == 0 else "**Then by**")
     column = cells[1].selectbox("Column", columns, index=min(position, len(columns) - 1),
                                 key=f"sort_column{row}", format_func=str.capitalize,
@@ -204,22 +211,25 @@ def run_sort_request(algorithm_name, books, levels, books_name):
 
 def show_sort(source):
     matches = st.session_state.matches
-    with st.container(border=True):
+    with st.container(key="box_sort"):
         rows = st.session_state.sort_rows
         levels = [show_level_row(row, position, source.columns)
                   for position, row in enumerate(rows)]
 
-        left, right = st.columns(2)
+        with st.container(key="line_sort_options"):
+            left, right = st.columns(2)
         algorithm_name = left.selectbox("Algorithm", available_algorithms(levels),
                                         key="sort_algorithm", persist_state="page")
-        scopes = {f"All books ({len(source.books):,})": source.books}
+        scopes = {f"All {len(source.books):,} books": source.books}
         if matches:
-            scopes[f"Search results ({len(matches):,})"] = matches
+            scopes[f"{len(matches):,} search results"] = matches
         scope = right.selectbox("Books to sort", list(scopes),
                                 help="Search first to sort only the books you found.")
 
-        sort_cell, add_cell, reset_cell, _ = st.columns([1, 1.2, 1.2, 1.6])
-        sort_clicked = sort_cell.button("Sort", key="run_sort", width="stretch")
+        with st.container(key="line_sort_buttons"):
+            sort_cell, add_cell, reset_cell = st.columns(3)
+        sort_clicked = sort_cell.button("Sort", key="run_sort", type="primary",
+                                        width="stretch")
         add_cell.button("Add level", on_click=add_row, args=("sort_rows",),
                         disabled=len(rows) >= len(source.columns), width="stretch")
         reset_cell.button("Reset order", on_click=reset_sort, width="stretch")
@@ -239,14 +249,14 @@ def show_sort(source):
 
     latest = st.session_state.sorted
     if latest is None:
-        st.caption("Showing the books in their original order. Choose how to sort them, "
-                   "then press Sort.")
-        show_books(source.books, source, SORT, source.name, "books.csv")
+        show_list_heading("Original order", source.books, source, "books.csv")
+        show_books(source.books, source, SORT, source.name)
         return
 
+    result = latest.result
+    show_list_heading("Sorted books", result.sorted_books, source, "sorted_books.csv")
     if latest.warning:
         st.warning(latest.warning)
-    result = latest.result
     show_chips([
         ("time", f"{result.time_ms:,.2f} ms"),
         ("comparisons", f"{result.comparisons:,}"),
@@ -256,56 +266,86 @@ def show_sort(source):
         ("worst case", result.complexity.replace("^2", "²")),
     ])
     st.caption(latest.description)
-    show_books(result.sorted_books, source, SORT, latest.id, "sorted_books.csv")
+    show_books(result.sorted_books, source, SORT, latest.id)
 
 
 # ---------------------------------------------------------------------------
-# The books: view switch, download button, pages
+# The books: heading, download button, view switch, pages
 # ---------------------------------------------------------------------------
-def choose_view(widget_key):
-    """Remember the choice for both panels."""
-    st.session_state.view = st.session_state[widget_key]
+def on_phone():
+    """Phones name themselves in the browser details they send."""
+    return "Mobi" in st.context.headers.get("User-Agent", "")
 
 
-def change_page(page_key, step):
-    st.session_state[page_key] += step
+def remember(setting, widget_key):
+    """Keep a choice for both panels, for as long as the page is open."""
+    st.session_state[setting] = st.session_state[widget_key]
 
 
-def show_books(books, source, panel, list_id, file_name):
+def go_to(first_key, first):
+    st.session_state[first_key] = first
+
+
+def show_list_heading(text, books, source, file_name):
+    """The heading of a list of books, with its download button."""
+    with st.container(key="line_heading"):
+        left, right = st.columns([4, 1], vertical_alignment="center")
+    with left:
+        show_heading(text)
+    if books:
+        right.download_button("Download CSV", lambda: books_to_csv(books, source.columns),
+                              file_name, "text/csv", key="download", on_click="ignore",
+                              width="stretch", help=f"All {len(books):,} books in this list")
+
+
+def show_books(books, source, panel, list_id):
     """Show the books one page at a time. list_id identifies this list of
     books: a different list starts again from its first page."""
-    page_key = f"page_{panel}"
+    # We remember the first book on the page, not the page number, so changing
+    # the page size keeps the visitor in the same place
+    first_key = f"first_{panel}"
     if st.session_state.get(f"list_{panel}") != list_id:
         st.session_state[f"list_{panel}"] = list_id
-        st.session_state[page_key] = 0
+        st.session_state[first_key] = 0
 
-    view_key = f"view_{panel}"
-    st.session_state[view_key] = st.session_state.get("view") or DEFAULT_VIEWS[panel]
-    left, right = st.columns([3, 1.2], vertical_alignment="bottom")
-    view = left.segmented_control("View", [TABLE, CARDS], key=view_key, required=True,
-                                  on_change=choose_view, args=(view_key,))
-    right.download_button("Download CSV", lambda: books_to_csv(books, source.columns),
-                          file_name, "text/csv", key=f"download_{panel}",
-                          on_click="ignore", width="stretch",
-                          help=f"All {len(books):,} books in this list")
+    view, size = show_view_controls(panel)
+    page = st.session_state[first_key] // size
+    last_page = (len(books) - 1) // size
+    shown = books[page * size:(page + 1) * size]
 
-    size = PAGE_SIZES[view]
-    last_page = max(0, (len(books) - 1) // size)
-    page = min(st.session_state[page_key], last_page)
-    st.session_state[page_key] = page
-    start = page * size
     if view == TABLE:
-        show_book_table(books[start:start + size], source.columns, start + 1)
+        show_book_table(shown, source.columns, page * size + 1)
         st.caption("Clicking a column heading only reorders this page. To sort all the "
-                   "books with a real algorithm, use the Sort panel.")
+                   "books with a real algorithm, use Sort.")
+    elif view == LIST:
+        show_book_list(shown, source.covers, source.columns)
     else:
-        show_book_cards(books[start:start + size], source.covers, source.columns)
-    if last_page == 0:
-        return
+        show_book_cards(shown, source.covers, source.columns)
 
-    left, middle, right = st.columns([1, 2, 1], vertical_alignment="center")
-    left.button("Previous", key=f"previous_{panel}", disabled=page == 0, width="stretch",
-                on_click=change_page, args=(page_key, -1))
-    middle.markdown(f"Page {page + 1:,} of {last_page + 1:,}", text_alignment="center")
-    right.button("Next", key=f"next_{panel}", disabled=page == last_page, width="stretch",
-                 on_click=change_page, args=(page_key, 1))
+    if last_page > 0:
+        with st.container(key="line_pages"):
+            left, middle, right = st.columns([1, 1.4, 1], vertical_alignment="center")
+        left.button("Previous", key=f"previous_{panel}", disabled=page == 0,
+                    width="stretch", on_click=go_to, args=(first_key, (page - 1) * size))
+        middle.markdown(f"Page {page + 1:,} of {last_page + 1:,}", text_alignment="center")
+        right.button("Next", key=f"next_{panel}", disabled=page == last_page,
+                     width="stretch", on_click=go_to, args=(first_key, (page + 1) * size))
+
+
+def show_view_controls(panel):
+    """The view switch and the page size. Returns (view, page size)."""
+    view_key, size_key = f"view_{panel}", f"size_{panel}"
+    default_view = LIST if on_phone() else DEFAULT_VIEWS[panel]
+    st.session_state[view_key] = st.session_state.get("view", default_view)
+    st.session_state[size_key] = st.session_state.get("page_size", PAGE_SIZES[0])
+
+    with st.container(key="line_view"):
+        left, right = st.columns([4, 1], vertical_alignment="center")
+    view = left.segmented_control("View", [CARDS, LIST, TABLE], key=view_key,
+                                  required=True, on_change=remember,
+                                  args=("view", view_key), label_visibility="collapsed")
+    size = right.selectbox("Books per page", PAGE_SIZES, key=size_key,
+                           format_func=lambda number: f"{number} per page",
+                           on_change=remember, args=("page_size", size_key),
+                           label_visibility="collapsed")
+    return view, size

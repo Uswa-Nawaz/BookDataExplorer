@@ -4,12 +4,15 @@ primaryColor = "#C2497B"
 backgroundColor = "#FFFAF3"
 secondaryBackgroundColor = "#F6EFFC"
 textColor = "#4A3B52"
-borderColor = "#EBDDF3"
+borderColor = "#F1EAF6"
 baseRadius = "large"
 buttonRadius = "full"
-showWidgetBorder = true
+showWidgetBorder = false
 font = "Nunito:https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap, sans-serif"
 chartCategoricalColors = ["#E58FB1", "#A88BD4", "#6DBFA0", "#F0B27A", "#7FB2E5", "#D9829B"]
+
+[client]
+toolbarMode = "minimal"
 
 [browser]
 gatherUsageStats = false
