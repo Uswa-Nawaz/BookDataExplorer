@@ -24,6 +24,7 @@ BOOKS_PATH = ROOT / "data" / "books.csv"
 COVERS_PATH = ROOT / "data" / "covers.csv"
 MAX_PAGES = 8          # result pages to look through per genre
 PAUSE = 1.0            # seconds between requests (be polite)
+EMPTY_RETRIES = 3      # extra tries when a page comes back empty
 
 
 def load_covers():
@@ -46,6 +47,18 @@ def save_covers(covers):
     os.replace(temporary, COVERS_PATH)
 
 
+def request_page(source, subject, page):
+    """Get one page. Open Library sometimes sends an empty page when it is
+    busy, so an empty one is tried again before we believe it."""
+    docs = source._request(subject, page)
+    for _ in range(EMPTY_RETRIES):
+        if docs:
+            break
+        time.sleep(5)
+        docs = source._request(subject, page)
+    return docs
+
+
 def main():
     dataset = Dataset()
     dataset.load_csv(str(BOOKS_PATH))
@@ -61,7 +74,7 @@ def main():
             if not missing:
                 break
             try:
-                docs = source._request(subject, page)
+                docs = request_page(source, subject, page)
             except (requests.RequestException, ValueError) as error:
                 print(f"{subject} page {page}: failed ({error}), next genre")
                 break

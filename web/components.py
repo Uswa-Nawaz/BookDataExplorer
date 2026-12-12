@@ -1,10 +1,13 @@
 """The visual pieces of the website: styles, header, result chips, book cards."""
+import json
 from html import escape
+from pathlib import Path
 
 import streamlit as st
 
 GITHUB_URL = "https://github.com/Uswa-Nawaz"
 LINKEDIN_URL = "https://www.linkedin.com/in/uswa-nawaz-1920293b1"
+PLAYER_PATH = Path(__file__).with_name("sort_player.html")
 COVER_URL = "https://covers.openlibrary.org/b/id/{}-M.jpg?default=false"
 
 CSS = """
@@ -114,3 +117,22 @@ def _card(book, covers, columns):
             f'<div class="card-title" title="{escape(book.title)}">{escape(book.title)}</div>'
             f'{author}{genre}<div class="card-facts">{" · ".join(facts)}</div>'
             '</div></div>')
+
+
+def show_sort_player(books, column, steps):
+    """The animated bars. steps = the list returned by record_sort."""
+    # Bars are as tall as their rank: with real sizes, one huge value would
+    # make all the other bars too small to see
+    values = sorted({book.get(column) for book in books})
+    data = {
+        "books": [{"title": book.title, "value": book.get(column),
+                   "height": round(8 + 78 * (values.index(book.get(column)) + 1)
+                                   / len(values), 1)}
+                  for book in books],
+        "steps": [[step.kind, step.order, step.active, step.comparisons, step.swaps]
+                  for step in steps],
+    }
+    # "<" is escaped so that a title from an uploaded file cannot end the script
+    text = json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
+    page = PLAYER_PATH.read_text(encoding="utf-8").replace("/*DATA*/null", text)
+    st.iframe(page, height=525, alt="Sorting animation")
