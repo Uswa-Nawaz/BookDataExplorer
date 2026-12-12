@@ -10,13 +10,14 @@ COVER_URL = "https://covers.openlibrary.org/b/id/{}-M.jpg?default=false"
 CSS = """
 <style>
 .block-container { max-width: 1180px; padding-top: 4.75rem; }
-.stButton button { background: #FFD9E6; border-color: #F7C3D6; font-weight: 700; }
-.stButton button:hover:enabled { background: #FFC7DA; color: #4A3B52; }
+.stButton button, .stDownloadButton button, .stFormSubmitButton button { background: #FFD9E6; border-color: #F7C3D6; font-weight: 700; }
+.stButton button:hover:enabled, .stDownloadButton button:hover:enabled,
+.stFormSubmitButton button:hover:enabled { background: #FFC7DA; color: #4A3B52; }
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * {
   color: #6F5D78 !important; opacity: 1; }
 
 .app-header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center;
-  justify-content: space-between; padding: 1.4rem 1.8rem; border-radius: 28px;
+  justify-content: space-between; margin-bottom: 1rem; padding: 1.4rem 1.8rem; border-radius: 28px;
   background: linear-gradient(110deg, #FFDCE8 0%, #E9DDFB 55%, #D5F3E6 100%); }
 .app-header .app-title { font-size: 2rem; font-weight: 800; line-height: 1.2; }
 .app-header .app-tagline { margin-top: .25rem; }
@@ -84,23 +85,32 @@ def show_result_chips(result, total):
         for value, label in chips) + "</div>")
 
 
-def show_book_cards(books, covers):
-    """A grid of book cards. All text is escaped because titles come from outside."""
+def show_book_cards(books, covers, columns):
+    """A grid of book cards that shows only the given columns. All text is
+    escaped because titles come from outside."""
     st.html('<div class="cards">'
-            + "".join(_card(book, covers) for book in books) + "</div>")
+            + "".join(_card(book, covers, columns) for book in books) + "</div>")
 
 
-def _card(book, covers):
+def _card(book, covers, columns):
     cover_id = str(covers.get((book.title, book.author), ""))
     # The emoji sits behind the picture, so it shows if there is no cover
     image = (f'<img src="{COVER_URL.format(cover_id)}" alt="" loading="lazy">'
              if cover_id.isdigit() else "")
     tint = len(book.title) % 3
+    author = (f'<div class="card-author">{escape(book.author)}</div>'
+              if "author" in columns else "")
+    genre = (f'<span class="genre">{escape(book.genre)}</span>'
+             if "genre" in columns and book.genre else "")
+    facts = []
+    if "year" in columns:
+        facts.append(str(book.year))
+    if "pages" in columns:
+        facts.append(f"{book.pages:,} pages")
+    if "editions" in columns:
+        facts.append(f"{book.editions:,} edition{'' if book.editions == 1 else 's'}")
     return (f'<div class="card"><div class="cover tint{tint}">📖{image}</div>'
             '<div class="card-body">'
             f'<div class="card-title" title="{escape(book.title)}">{escape(book.title)}</div>'
-            f'<div class="card-author">{escape(book.author)}</div>'
-            f'<span class="genre">{escape(book.genre)}</span>'
-            f'<div class="card-facts">{book.year} · {book.pages:,} pages · '
-            f'{book.editions:,} edition{"" if book.editions == 1 else "s"}</div>'
+            f'{author}{genre}<div class="card-facts">{" · ".join(facts)}</div>'
             '</div></div>')

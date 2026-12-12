@@ -13,3 +13,6 @@ chartCategoricalColors = ["#E58FB1", "#A88BD4", "#6DBFA0", "#F0B27A", "#7FB2E5",
 
 [browser]
 gatherUsageStats = false
+
+[server]
+maxUploadSize = 5
