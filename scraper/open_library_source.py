@@ -15,7 +15,7 @@ USER_AGENT = "BookDataExplorer/1.0 (university DSA project; https://github.com/U
 
 # The only fields we ask the API to send back
 FIELDS = ("key,title,author_name,first_publish_year,publisher,language,"
-          "number_of_pages_median,edition_count")
+          "number_of_pages_median,edition_count,cover_i")
 
 PAGE_SIZE = 100               # books requested per API call
 MAX_PAGES_PER_SUBJECT = 30    # safety limit per subject
@@ -65,6 +65,7 @@ class OpenLibrarySource:
                 yield books
                 time.sleep(REQUEST_DELAY)
 
+    # The web app reuses _request and _to_book, so keep both working on their own.
     def _request(self, subject, page):
         """Download one page of results. Retries a few times if the
         network fails. Returns the list of raw book dictionaries."""
