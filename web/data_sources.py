@@ -155,17 +155,25 @@ def fetch_topic(topic, count, on_progress):
 
 
 # ---------------------------------------------------------------------------
+# Download CSV
+# ---------------------------------------------------------------------------
+def books_to_csv(books, columns):
+    """The books as the contents of a CSV file."""
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(columns)
+    for book in books:
+        writer.writerow([book.get(name) for name in columns])
+    return output.getvalue().encode("utf-8-sig")     # so Excel shows accents correctly
+
+
+# ---------------------------------------------------------------------------
 # Upload CSV
 # ---------------------------------------------------------------------------
 @st.cache_data(show_spinner=False)
 def sample_csv():
     """A small example file that shows visitors the format."""
-    output = io.StringIO(newline="")
-    writer = csv.writer(output)
-    writer.writerow(Book.column_names())
-    for book in load_library()[:10]:
-        writer.writerow(book.to_row())
-    return output.getvalue().encode("utf-8-sig")     # so Excel shows accents correctly
+    return books_to_csv(load_library()[:10], Book.column_names())
 
 
 @st.cache_resource(show_spinner="Reading your file...", ttl="1h", max_entries=10)

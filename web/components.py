@@ -74,18 +74,21 @@ def show_header(book_count):
         '</div></div>', unsafe_allow_html=True)
 
 
-def show_result_chips(result, total):
-    """The numbers of one search (a SearchResult); total = books searched."""
-    chips = [
-        (f"{len(result.matches):,} of {total:,}", "matches"),
-        (f"{result.comparisons:,}", "comparisons"),
-        (f"{result.time_ms:,.3f} ms", "time"),
-        (result.algorithm, "algorithm"),
-        (result.complexity, "complexity"),
-    ]
+def show_chips(chips):
+    """A row of small tiles. chips = [(label, value), ...]"""
     st.html('<div class="chips">' + "".join(
-        f'<div class="chip"><b>{escape(value)}</b><span>{label}</span></div>'
-        for value, label in chips) + "</div>")
+        f'<div class="chip"><b>{escape(value)}</b><span>{escape(label)}</span></div>'
+        for label, value in chips) + "</div>")
+
+
+def show_book_table(books, columns, first_number):
+    """A table of the given columns. first_number = the row number of the first book."""
+    rows = [{"#": number, **{name.capitalize(): book.get(name) for name in columns}}
+            for number, book in enumerate(books, start=first_number)]
+    config = {"#": st.column_config.NumberColumn(width=60, format="localized"),
+              "Title": st.column_config.TextColumn(width="large"),
+              "Year": st.column_config.NumberColumn(format="%d")}
+    st.dataframe(rows, hide_index=True, height="content", column_config=config)
 
 
 def show_book_cards(books, covers, columns):
