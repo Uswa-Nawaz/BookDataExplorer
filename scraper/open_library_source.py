@@ -10,8 +10,8 @@ import requests
 from core.book import Book
 
 SEARCH_URL = "https://openlibrary.org/search.json"
-# Open Library asks API users to identify their app. PUT YOUR EMAIL HERE.
-USER_AGENT = "BookDataExplorer/1.0 (university DSA project; your_email@example.com)"
+# Open Library asks API users to identify their app.
+USER_AGENT = "BookDataExplorer/1.0 (university DSA project; https://github.com/Uswa-Nawaz/BookDataExplorer)"
 
 # The only fields we ask the API to send back
 FIELDS = ("key,title,author_name,first_publish_year,publisher,language,"

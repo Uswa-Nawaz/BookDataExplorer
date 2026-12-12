@@ -122,7 +122,7 @@ class SortPanel(QGroupBox):
         """Disable the controls while a sort or benchmark is running."""
         for widget in (self.column_box, self.algorithm_box, self.order_box,
                        self.scope_box, self.sort_button, self.benchmark_button,
-                       self.multi_sort_button,                     # <-- ADD THIS LINE
+                       self.multi_sort_button,
                        self.reset_button):
             widget.setEnabled(not busy)
         self.show_status("Sorting... please wait" if busy else "")

@@ -13,14 +13,15 @@ class Book:
     # --- 3 numeric attributes ---
     year: int        # first publication year
     pages: int       # number of pages
-    editions: int    # number of editions published (a popularity measure)
+    editions: int    # number of editions published
 
     @staticmethod
     def column_names():
         """Return the attribute names in order, e.g. ['title', 'author', ...].
         These become the table columns in the UI later."""
         return [f.name for f in fields(Book)]
-
+    
+    @staticmethod
     def numeric_column_names():
         """Names of the numeric columns (year, pages, editions), found
         from the type of each attribute."""

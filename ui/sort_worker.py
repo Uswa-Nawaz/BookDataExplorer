@@ -33,6 +33,9 @@ class SortThread(QThread):
                 # Descending = the ascending result reversed. The measured
                 # time and counts are those of the ascending sort itself.
                 result.sorted_books.reverse()
+                # Reversing also flips the order of equal books, so the
+                # result is not stable, whichever algorithm was used.
+                result.stable = False
             self.sort_finished.emit(result)
         except Exception as error:
             self.sort_failed.emit(str(error))
