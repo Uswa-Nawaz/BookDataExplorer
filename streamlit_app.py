@@ -6,6 +6,7 @@ code as the desktop app (the algorithms folder).
 import streamlit as st
 
 from core.book import Book
+from web.benchmark import show_benchmark
 from web.components import apply_styles, show_header, show_heading
 from web.data_sources import (Source, SourceError, build_upload, fetch_topic,
                               guess_column, load_covers, load_library, read_table,
@@ -106,11 +107,13 @@ def main():
     if source is None:
         return
 
-    explore, visualize = st.tabs(["Explore", "Visualize"])
+    explore, visualize, benchmark = st.tabs(["Explore", "Visualize", "Benchmark"])
     with explore:
         show_explore(source)
     with visualize:
         show_visualize(source)
+    with benchmark:
+        show_benchmark(source)
 
 
 main()

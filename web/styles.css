@@ -46,7 +46,8 @@ h2.section { font-size: 1.15rem; font-weight: 800; line-height: 1.3; margin: 0; 
 [data-testid="stButtonGroup"] [role="radiogroup"] { gap: .4rem; }
 [data-testid="stButtonGroup"] button { border: none; border-radius: 99px !important;
   background: var(--lavender); color: var(--ink); }
-[data-testid="stButtonGroup"] button[aria-checked="true"] {
+[data-testid="stButtonGroup"] button[aria-checked="true"],
+[data-testid="stButtonGroup"] button[aria-pressed="true"] {
   background: var(--pink-strong) !important; }
 [data-testid="stButtonGroup"] button * { color: var(--ink) !important; font-weight: 700; }
 
