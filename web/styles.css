@@ -9,7 +9,7 @@
   radial-gradient(circle at 90% 64%, #CFF2E2A6 0, #CFF2E280 100px, #CFF2E200 190px),
   radial-gradient(circle at 10% 84%, #E3D6FB99 0, #E3D6FB73 120px, #E3D6FB00 220px),
   radial-gradient(circle at 58% 102%, #FFD9E699 0, #FFD9E673 105px, #FFD9E600 200px); }
-[data-testid="stHeader"] { background: transparent; }
+[data-testid="stHeader"] { display: none; }
 [data-testid="stMainBlockContainer"] { max-width: 1180px; padding: 3.25rem 1.5rem 4rem; }
 
 /* Headings */
